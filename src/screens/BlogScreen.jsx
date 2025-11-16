@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, FlatList, StyleSheet, Button, ActivityIndicator, TouchableOpacity, Modal, TextInput, Alert } from 'react-native';
+import React, { useState, useCallback } from 'react';
+import { View, Text, FlatList, StyleSheet, ActivityIndicator, TouchableOpacity, Modal, TextInput, Alert, SafeAreaView, Platform } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 
@@ -9,7 +9,6 @@ const BlogScreen = () => {
     const { api, logout, user } = useAuth();
     const navigation = useNavigation();
 
-    // Modal and form state
     const [modalVisible, setModalVisible] = useState(false);
     const [newPostTitle, setNewPostTitle] = useState('');
     const [newPostContent, setNewPostContent] = useState('');
@@ -22,6 +21,7 @@ const BlogScreen = () => {
             setPosts(res.data);
         } catch (error) {
             console.error('Failed to fetch posts:', error);
+            Alert.alert('Error', 'Could not load posts.');
         } finally {
             setLoading(false);
         }
@@ -48,7 +48,6 @@ const BlogScreen = () => {
             setNewPostContent('');
         } catch (err) {
             Alert.alert('Error', 'Failed to create post.');
-            console.error(err);
         } finally {
             setIsSubmitting(false);
         }
@@ -61,13 +60,14 @@ const BlogScreen = () => {
             [
                 { text: 'Cancel', style: 'cancel' },
                 {
-                    text: 'OK', onPress: async () => {
+                    text: 'Delete',
+                    style: 'destructive',
+                    onPress: async () => {
                         try {
                             await api.delete(`/posts/${postId}`);
                             setPosts(posts.filter(p => p._id !== postId));
                         } catch (err) {
                             Alert.alert('Error', 'Failed to delete post.');
-                            console.error(err);
                         }
                     }
                 }
@@ -76,70 +76,72 @@ const BlogScreen = () => {
     };
 
     const renderItem = ({ item }) => {
-        const isOwner = item.user?._id === user.id;
-        const isAdmin = user.role === 'admin';
-        const canDelete = isAdmin || isOwner;
+        const canDelete = user.role === 'admin' || item.user?._id === user.id;
 
         return (
-            <TouchableOpacity onPress={() => navigation.navigate('PostDetail', { postId: item._id })}>
-                <View style={styles.postContainer}>
-                    <View style={{ flex: 1 }}>
-                        <Text style={styles.postTitle}>{item.title}</Text>
-                        <Text style={styles.postUser}>by {item.user?.name || 'Unknown'}</Text>
-                    </View>
-                    {canDelete && (
-                        <TouchableOpacity onPress={() => handlePostDelete(item._id)} style={styles.deleteButton}>
-                            <Text style={styles.deleteButtonText}>Delete</Text>
-                        </TouchableOpacity>
-                    )}
+            <TouchableOpacity onPress={() => navigation.navigate('PostDetail', { postId: item._id })} style={styles.postContainer}>
+                <View style={styles.postContent}>
+                    <Text style={styles.postTitle}>{item.title}</Text>
+                    <Text style={styles.postUser}>by {item.user?.name || 'Unknown'}</Text>
                 </View>
+                {canDelete && (
+                    <TouchableOpacity onPress={() => handlePostDelete(item._id)} style={styles.deleteButton}>
+                        <Text style={styles.deleteButtonText}>Delete</Text>
+                    </TouchableOpacity>
+                )}
             </TouchableOpacity>
         );
     };
 
     return (
-        <View style={styles.container}>
-            {/* Create Post Modal */}
+        <SafeAreaView style={styles.container}>
             <Modal
                 animationType="slide"
                 transparent={false}
                 visible={modalVisible}
                 onRequestClose={() => setModalVisible(false)}
             >
-                <View style={styles.modalView}>
-                    <Text style={styles.modalTitle}>Create a New Post</Text>
-                    <TextInput
-                        style={styles.input}
-                        placeholder="Post Title"
-                        value={newPostTitle}
-                        onChangeText={setNewPostTitle}
-                    />
-                    <TextInput
-                        style={[styles.input, { height: 120 }]}
-                        placeholder="What's on your mind?"
-                        value={newPostContent}
-                        onChangeText={setNewPostContent}
-                        multiline
-                    />
-                    <Button title={isSubmitting ? "Publishing..." : "Publish Post"} onPress={handlePostSubmit} disabled={isSubmitting} />
-                    <View style={{ marginTop: 10 }}>
-                        <Button title="Cancel" onPress={() => setModalVisible(false)} color="gray" />
+                <SafeAreaView style={styles.modalContainer}>
+                    <View style={styles.modalView}>
+                        <Text style={styles.modalTitle}>Create a New Post</Text>
+                        <TextInput
+                            style={styles.input}
+                            placeholder="Post Title"
+                            placeholderTextColor="#A0AEC0"
+                            value={newPostTitle}
+                            onChangeText={setNewPostTitle}
+                        />
+                        <TextInput
+                            style={[styles.input, styles.textArea]}
+                            placeholder="What's on your mind?"
+                            placeholderTextColor="#A0AEC0"
+                            value={newPostContent}
+                            onChangeText={setNewPostContent}
+                            multiline
+                        />
+                        <TouchableOpacity style={styles.button} onPress={handlePostSubmit} disabled={isSubmitting}>
+                            <Text style={styles.buttonText}>{isSubmitting ? "Publishing..." : "Publish Post"}</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity style={[styles.button, styles.cancelButton]} onPress={() => setModalVisible(false)}>
+                            <Text style={[styles.buttonText, styles.cancelButtonText]}>Cancel</Text>
+                        </TouchableOpacity>
                     </View>
-                </View>
+                </SafeAreaView>
             </Modal>
 
-            {/* Header */}
             <View style={styles.header}>
                 <Text style={styles.headerTitle}>Welcome, {user?.name}</Text>
-                <Button title="Logout" onPress={logout} />
-            </View>
-            <View style={styles.headerActions}>
-                <Button title="Create New Post" onPress={() => setModalVisible(true)} />
+                <TouchableOpacity onPress={logout}>
+                    <Text style={styles.logoutText}>Logout</Text>
+                </TouchableOpacity>
             </View>
 
-            {/* Posts List */}
+            <TouchableOpacity style={styles.createPostButton} onPress={() => setModalVisible(true)}>
+                <Text style={styles.createPostButtonText}>+ Create New Post</Text>
+            </TouchableOpacity>
+
             {loading ? (
-                <ActivityIndicator size="large" />
+                <ActivityIndicator size="large" color="#2A4D69" style={{ marginTop: 20 }}/>
             ) : (
                 <FlatList
                     data={posts}
@@ -147,57 +149,93 @@ const BlogScreen = () => {
                     keyExtractor={(item) => item._id}
                     onRefresh={fetchPosts}
                     refreshing={loading}
+                    contentContainerStyle={styles.listContentContainer}
                 />
             )}
-        </View>
+        </SafeAreaView>
     );
 };
 
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        padding: 10,
-        paddingTop: 40, // For status bar
+        backgroundColor: '#F7F9FA',
     },
     header: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        marginBottom: 10,
-    },
-    headerActions: {
-        marginBottom: 20,
+        paddingHorizontal: 20,
+        paddingTop: Platform.OS === 'android' ? 20 : 10,
+        paddingBottom: 10,
     },
     headerTitle: {
-        fontSize: 18,
+        fontSize: 22,
+        fontWeight: '600',
+        color: '#2D3748',
+    },
+    logoutText: {
+        fontSize: 16,
+        color: '#2A4D69',
+        fontWeight: '500',
+    },
+    createPostButton: {
+        backgroundColor: '#2A4D69',
+        marginHorizontal: 20,
+        paddingVertical: 12,
+        borderRadius: 8,
+        alignItems: 'center',
+        marginBottom: 15,
+    },
+    createPostButtonText: {
+        color: '#FFFFFF',
+        fontSize: 16,
+        fontWeight: '600',
+    },
+    listContentContainer: {
+        paddingHorizontal: 20,
     },
     postContainer: {
-        padding: 15,
-        borderBottomWidth: 1,
-        borderBottomColor: '#ccc',
+        backgroundColor: '#FFFFFF',
+        padding: 16,
+        borderRadius: 8,
+        marginBottom: 12,
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.08,
+        shadowRadius: 4,
+        elevation: 2,
+    },
+    postContent: {
+        flex: 1,
     },
     postTitle: {
-        fontSize: 20,
-        fontWeight: 'bold',
+        fontSize: 18,
+        fontWeight: '600',
+        color: '#2D3748',
     },
     postUser: {
-        fontStyle: 'italic',
-        color: 'gray',
-        marginBottom: 5,
+        fontSize: 14,
+        color: '#718096',
+        marginTop: 4,
     },
     deleteButton: {
-        backgroundColor: 'red',
-        paddingHorizontal: 10,
-        paddingVertical: 5,
+        backgroundColor: '#FED7D7',
+        paddingHorizontal: 12,
+        paddingVertical: 6,
         borderRadius: 5,
     },
     deleteButtonText: {
-        color: 'white',
+        color: '#C53030',
+        fontWeight: '500',
     },
-    // Modal Styles
+    modalContainer: {
+        flex: 1,
+        backgroundColor: '#F7F9FA',
+    },
     modalView: {
         flex: 1,
         justifyContent: 'center',
@@ -208,14 +246,43 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
         marginBottom: 20,
         textAlign: 'center',
+        color: '#2D3748',
     },
     input: {
+        height: 50,
+        backgroundColor: '#FFFFFF',
         borderWidth: 1,
-        borderColor: '#ddd',
-        padding: 10,
-        borderRadius: 5,
-        marginBottom: 15,
+        borderColor: '#CBD5E0',
+        borderRadius: 8,
+        paddingHorizontal: 16,
+        marginBottom: 16,
         fontSize: 16,
+        color: '#2D3748',
+    },
+    textArea: {
+        height: 120,
+        textAlignVertical: 'top',
+        paddingTop: 16,
+    },
+    button: {
+        backgroundColor: '#2A4D69',
+        paddingVertical: 16,
+        borderRadius: 8,
+        alignItems: 'center',
+        marginTop: 10,
+    },
+    buttonText: {
+        color: '#FFFFFF',
+        fontSize: 16,
+        fontWeight: '600',
+    },
+    cancelButton: {
+        backgroundColor: 'transparent',
+        borderWidth: 1,
+        borderColor: '#CBD5E0',
+    },
+    cancelButtonText: {
+        color: '#718096',
     },
 });
 

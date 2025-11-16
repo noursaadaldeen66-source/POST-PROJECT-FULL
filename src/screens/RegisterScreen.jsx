@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, Button, StyleSheet, Alert } from 'react-native';
+import { View, Text, TextInput, StyleSheet, Alert, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 
 const RegisterScreen = ({ navigation }) => {
@@ -9,6 +9,10 @@ const RegisterScreen = ({ navigation }) => {
     const { register } = useAuth();
 
     const handleRegister = async () => {
+        if (!name || !username || !password) {
+            Alert.alert('Registration Failed', 'Please fill in all fields.');
+            return;
+        }
         try {
             await register(name, username, password);
             // Navigation to the main app will be handled by the root navigator
@@ -19,55 +23,112 @@ const RegisterScreen = ({ navigation }) => {
     };
 
     return (
-        <View style={styles.container}>
-            <Text style={styles.title}>Register</Text>
-            <TextInput
-                style={styles.input}
-                placeholder="Name"
-                value={name}
-                onChangeText={setName}
-            />
-            <TextInput
-                style={styles.input}
-                placeholder="Username"
-                value={username}
-                onChangeText={setUsername}
-                autoCapitalize="none"
-            />
-            <TextInput
-                style={styles.input}
-                placeholder="Password"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-            />
-            <Button title="Register" onPress={handleRegister} />
-            <Button
-                title="Already have an account? Login"
-                onPress={() => navigation.navigate('Login')}
-            />
-        </View>
+        <KeyboardAvoidingView 
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+            style={styles.container}
+        >
+            <View style={styles.innerContainer}>
+                <Text style={styles.title}>Create Account</Text>
+                
+                <Text style={styles.label}>Name</Text>
+                <TextInput
+                    style={styles.input}
+                    placeholder="Enter your full name"
+                    placeholderTextColor="#A0AEC0"
+                    value={name}
+                    onChangeText={setName}
+                />
+
+                <Text style={styles.label}>Username</Text>
+                <TextInput
+                    style={styles.input}
+                    placeholder="Choose a username"
+                    placeholderTextColor="#A0AEC0"
+                    value={username}
+                    onChangeText={setUsername}
+                    autoCapitalize="none"
+                />
+                
+                <Text style={styles.label}>Password</Text>
+                <TextInput
+                    style={styles.input}
+                    placeholder="Create a password"
+                    placeholderTextColor="#A0AEC0"
+                    value={password}
+                    onChangeText={setPassword}
+                    secureTextEntry
+                />
+
+                <TouchableOpacity style={styles.button} onPress={handleRegister}>
+                    <Text style={styles.buttonText}>Register</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity onPress={() => navigation.navigate('Login')}>
+                    <Text style={styles.linkText}>
+                        Already have an account? <Text style={styles.link}>Login</Text>
+                    </Text>
+                </TouchableOpacity>
+            </View>
+        </KeyboardAvoidingView>
     );
 };
 
 const styles = StyleSheet.create({
     container: {
         flex: 1,
+        backgroundColor: '#F7F9FA',
+    },
+    innerContainer: {
+        flex: 1,
         justifyContent: 'center',
-        padding: 20,
+        paddingHorizontal: 20,
     },
     title: {
-        fontSize: 24,
-        marginBottom: 20,
+        fontSize: 28,
+        fontWeight: '600',
+        color: '#2D3748',
         textAlign: 'center',
+        marginBottom: 32,
+    },
+    label: {
+        fontSize: 14,
+        fontWeight: '500',
+        color: '#718096',
+        marginBottom: 8,
     },
     input: {
-        height: 40,
-        borderColor: 'gray',
+        height: 50,
+        backgroundColor: '#FFFFFF',
         borderWidth: 1,
-        marginBottom: 12,
-        paddingHorizontal: 8,
+        borderColor: '#CBD5E0',
+        borderRadius: 8,
+        paddingHorizontal: 16,
+        marginBottom: 16,
+        fontSize: 16,
+        color: '#2D3748',
     },
+    button: {
+        backgroundColor: '#2A4D69',
+        paddingVertical: 16,
+        borderRadius: 8,
+        alignItems: 'center',
+        marginTop: 16,
+        marginBottom: 24,
+    },
+    buttonText: {
+        color: '#FFFFFF',
+        fontSize: 16,
+        fontWeight: '600',
+    },
+    linkText: {
+        color: '#718096',
+        textAlign: 'center',
+        fontSize: 14,
+    },
+    link: {
+        color: '#2A4D69',
+        fontWeight: '600',
+    }
 });
 
 export default RegisterScreen;

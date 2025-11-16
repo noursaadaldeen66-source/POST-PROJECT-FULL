@@ -105,7 +105,7 @@ const PostDetailScreen = ({ route }) => {
         return <Text>Post not found.</Text>;
     }
 
-    const isOwner = post.user?._id === user.id;
+    const isOwner = post.user?._id === user._id;
     const isAdmin = user.role === 'admin';
 
     return (
